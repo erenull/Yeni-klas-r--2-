@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}NotKeep - Notlarım{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<header class="app-header">
+    <div class="header-content">
+        <div class="header-left">
+            <i class="fas fa-sticky-note logo-icon"></i>
+            <h1>NotKeep</h1>
+        </div>
+        
+        <div class="header-center">
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input 
+                    type="text" 
+                    id="search-input" 
+                    placeholder="Notlarda ara..."
+                    autocomplete="off"
+                >
+                <button type="button" id="clear-search" class="clear-btn hidden">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="header-right">
+            <div class="sort-dropdown">
+                <button type="button" id="sort-btn" class="btn btn-secondary">
+                    <i class="fas fa-sort"></i>
+                    Sırala
+                </button>
+                <div class="dropdown-menu" id="sort-menu">
+                    <button type="button" data-sort="updated_at" class="dropdown-item active">
+                        <i class="fas fa-clock"></i>
+                        Son güncelleme
+                    </button>
+                    <button type="button" data-sort="created_at" class="dropdown-item">
+                        <i class="fas fa-calendar-plus"></i>
+                        Oluşturma tarihi
+                    </button>
+                </div>
+            </div>
+            
+            <a href="{{ url_for('logout') }}" class="btn btn-ghost" title="Çıkış">
+                <i class="fas fa-sign-out-alt"></i>
+            </a>
+        </div>
+    </div>
+</header>
+
+<!-- Main Content -->
+<main class="main-content">
+    <!-- Empty State -->
+    <div id="empty-state" class="empty-state hidden">
+        <i class="fas fa-sticky-note empty-icon"></i>
+        <h2>Henüz not yok</h2>
+        <p>İlk notunuzu oluşturmak için aşağıdaki butona tıklayın</p>
+    </div>
+    
+    <!-- Notes Grid -->
+    <div id="notes-grid" class="notes-grid">
+        <!-- Notes will be loaded here -->
+    </div>
+</main>
+
+<!-- Floating Add Button -->
+<button type="button" id="add-note-btn" class="fab">
+    <i class="fas fa-plus"></i>
+</button>
+
+<!-- Note Modal -->
+<div id="note-modal" class="modal">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-title">Yeni Not</h3>
+            <button type="button" class="btn-close" id="close-modal">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <form id="note-form">
+                <input type="hidden" id="note-id">
+                
+                <div class="form-group">
+                    <input 
+                        type="text" 
+                        id="note-title" 
+                        placeholder="Not başlığı..."
+                        class="form-control"
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <textarea 
+                        id="note-content" 
+                        placeholder="Notunuzu buraya yazın..."
+                        class="form-control"
+                        rows="10"
+                    ></textarea>
+                </div>
+            </form>
+        </div>
+        
+        <div class="modal-footer">
+            <button type="button" id="delete-note-btn" class="btn btn-danger hidden">
+                <i class="fas fa-trash"></i>
+                Sil
+            </button>
+            
+            <div class="modal-actions">
+                <button type="button" id="share-note-btn" class="btn btn-secondary">
+                    <i class="fas fa-share"></i>
+                    Paylaş
+                </button>
+                
+                <button type="button" id="cancel-btn" class="btn btn-ghost">
+                    İptal
+                </button>
+                
+                <button type="button" id="save-note-btn" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    Kaydet
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Share Modal -->
+<div id="share-modal" class="modal">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Not Paylaş</h3>
+            <button type="button" class="btn-close" id="close-share-modal">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <form id="share-form">
+                <div class="form-group">
+                    <label for="share-name">Paylaşım Adı (İsteğe bağlı)</label>
+                    <input 
+                        type="text" 
+                        id="share-name" 
+                        placeholder="Örn: Arkadaşım için, İş paylaşımı..."
+                        class="form-control"
+                        maxlength="100"
+                    >
+                    <small class="form-help">Paylaşımlarınızı daha kolay yönetmek için bir ad verin</small>
+                </div>
+                
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="share-password-enabled">
+                        <span class="checkmark"></span>
+                        Şifreli paylaşım
+                    </label>
+                </div>
+                
+                <div class="form-group" id="password-group" style="display: none;">
+                    <div class="password-input-container">
+                        <input 
+                            type="password" 
+                            id="share-password" 
+                            placeholder="••••••••••••"
+                            class="form-control"
+                        >
+                        <button type="button" class="password-toggle" id="toggleSharePassword">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="share-duration">Paylaşım süresi:</label>
+                    <select id="share-duration" class="form-control">
+                        <option value="30min">30 dakika</option>
+                        <option value="1hour">1 saat</option>
+                        <option value="24hours">24 saat</option>
+                        <option value="1week">1 hafta</option>
+                        <option value="1month">1 ay</option>
+                        <option value="forever" selected>Sonsuz</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="share-can-edit">
+                        <span class="checkmark"></span>
+                        Düzenleme izni ver
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="share-can-share">
+                        <span class="checkmark"></span>
+                        Paylaşım izni ver
+                    </label>
+                </div>
+            </form>
+            
+            <!-- Existing Shares -->
+            <div id="existing-shares" class="existing-shares">
+                <div class="shares-header">
+                    <h4>Mevcut Paylaşımlar</h4>
+                    <div class="shares-search">
+                        <i class="fas fa-search"></i>
+                        <input 
+                            type="text" 
+                            id="shares-search-input" 
+                            placeholder="Paylaşımlarda ara..."
+                            class="form-control"
+                        >
+                    </div>
+                </div>
+                <div id="shares-list"></div>
+            </div>
+        </div>
+        
+        <div class="modal-footer">
+            <button type="button" id="cancel-share-btn" class="btn btn-ghost">
+                İptal
+            </button>
+            
+            <button type="button" id="create-share-btn" class="btn btn-primary">
+                <i class="fas fa-share"></i>
+                Paylaşım Oluştur
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Share Success Modal -->
+<div id="share-success-modal" class="modal">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Paylaşım Oluşturuldu</h3>
+            <button type="button" class="btn-close" id="close-success-modal">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <div class="share-url-container">
+                <label for="share-url">Paylaşım linki:</label>
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        id="share-url" 
+                        class="form-control" 
+                        readonly
+                    >
+                    <button type="button" id="copy-url-btn" class="btn btn-secondary">
+                        <i class="fas fa-copy"></i>
+                        Kopyala
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal-footer">
+            <button type="button" id="close-success-btn" class="btn btn-primary">
+                Tamam
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/notes.js') }}"></script>
+{% endblock %}

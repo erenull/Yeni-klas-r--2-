@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}{{ note.title }} - Paylaşılan Not{% endblock %}
+
+{% block content %}
+<div class="shared-note-container">
+    <div class="shared-note-header">
+        <div class="shared-note-info">
+            <i class="fas fa-share-alt"></i>
+            <span>Paylaşılan Not</span>
+        </div>
+        
+        <div class="shared-note-meta">
+            {% if shared_note.expires_at %}
+            <span class="expires-at">
+                <i class="fas fa-hourglass-half"></i>
+                {{ shared_note.expires_at.strftime('%d.%m.%Y %H:%M') }}'e kadar
+            </span>
+            {% else %}
+            <span class="expires-at">
+                <i class="fas fa-infinity"></i>
+                Sonsuz erişim
+            </span>
+            {% endif %}
+            
+            {% if shared_note.password_hash %}
+            <span class="password-protected">
+                <i class="fas fa-lock"></i>
+                Şifreli paylaşım
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="shared-note-content">
+        <div class="note-card shared">
+            <div class="note-header">
+                <h1 class="note-title">{{ note.title }}</h1>
+                <div class="note-date">
+                    <i class="fas fa-calendar"></i>
+                    {{ note.created_at.strftime('%d.%m.%Y %H:%M') }}
+                </div>
+            </div>
+            
+            <div class="note-body">
+                <div class="note-content">{{ note.content | nl2br | safe }}</div>
+            </div>
+            
+            {% if shared_note.can_edit or shared_note.can_share %}
+            <div class="note-actions">
+                {% if shared_note.can_edit %}
+                <button type="button" id="edit-shared-note" class="btn btn-primary" data-note-id="{{ note.id }}">
+                    <i class="fas fa-edit"></i>
+                    Düzenle
+                </button>
+                {% endif %}
+                
+                {% if shared_note.can_share %}
+                <button type="button" id="share-shared-note" class="btn btn-secondary" data-note-id="{{ note.id }}">
+                    <i class="fas fa-share"></i>
+                    Paylaş
+                </button>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+</div>
+
+<!-- Edit Modal (if can_edit) -->
+{% if shared_note.can_edit %}
+<div id="edit-modal" class="modal">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Notu Düzenle</h3>
+            <button type="button" class="btn-close" id="close-edit-modal">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <form id="edit-form">
+                <div class="form-group">
+                    <input 
+                        type="text" 
+                        id="edit-title" 
+                        placeholder="Not başlığı..."
+                        class="form-control"
+                        value="{{ note.title }}"
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <textarea 
+                        id="edit-content" 
+                        placeholder="Notunuzu buraya yazın..."
+                        class="form-control"
+                        rows="10"
+                    >{{ note.content }}</textarea>
+                </div>
+            </form>
+        </div>
+        
+        <div class="modal-footer">
+            <button type="button" id="cancel-edit-btn" class="btn btn-ghost">
+                İptal
+            </button>
+            
+            <button type="button" id="save-edit-btn" class="btn btn-primary">
+                <i class="fas fa-save"></i>
+                Kaydet
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Satır başlarını <br> etiketine çeviren filter
+document.addEventListener('DOMContentLoaded', function() {
+    // nl2br filter JavaScript equivalent
+    const content = document.querySelector('.note-content');
+    if (content) {
+        content.innerHTML = content.innerHTML.replace(/\n/g, '<br>');
+    }
+    
+    {% if shared_note.can_edit %}
+    // Edit functionality
+    document.getElementById('edit-shared-note')?.addEventListener('click', function() {
+        document.getElementById('edit-modal').classList.add('active');
+    });
+    
+    document.getElementById('close-edit-modal')?.addEventListener('click', function() {
+        document.getElementById('edit-modal').classList.remove('active');
+    });
+    
+    document.getElementById('cancel-edit-btn')?.addEventListener('click', function() {
+        document.getElementById('edit-modal').classList.remove('active');
+    });
+    
+    document.getElementById('save-edit-btn')?.addEventListener('click', function() {
+        const title = document.getElementById('edit-title').value.trim();
+        const content = document.getElementById('edit-content').value.trim();
+        
+        if (!title && !content) {
+            showToast('Başlık veya içerik gerekli', 'error');
+            return;
+        }
+        
+        // Save via API
+        fetch(`/api/notes/{{ note.id }}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                title: title,
+                content: content
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, 'error');
+            } else {
+                showToast('Not güncellendi', 'success');
+                location.reload();
+            }
+        })
+        .catch(error => {
+            showToast('Bir hata oluştu', 'error');
+        });
+    });
+    {% endif %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Süresi Dolmuş Not - NotKeep{% endblock %}
+
+{% block content %}
+<div class="expired-container">
+    <div class="expired-card">
+        <div class="expired-header">
+            <i class="fas fa-clock-o expired-icon"></i>
+            <h1>Paylaşım Süresi Doldu</h1>
+            <p>Bu notun paylaşım süresi sona ermiştir</p>
+        </div>
+        
+        <div class="expired-info">
+            <div class="info-item">
+                <i class="fas fa-calendar"></i>
+                <span>Paylaşım tarihi: {{ shared_note.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+            
+            {% if shared_note.expires_at %}
+            <div class="info-item">
+                <i class="fas fa-clock"></i>
+                <span>Süre sonu: {{ shared_note.expires_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="info-item">
+                <i class="fas fa-ban"></i>
+                <span>Erişim engellendi</span>
+            </div>
+        </div>
+        
+        <div class="expired-message">
+            <i class="fas fa-info-circle"></i>
+            <p>Bu nota artık erişilemez. Paylaşım süresi sona ermiştir.</p>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.expired-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+}
+
+.expired-card {
+    background: rgba(45, 45, 45, 0.95);
+    border-radius: 20px;
+    padding: 3rem;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.expired-icon {
+    font-size: 4rem;
+    color: #ff6b6b;
+    margin-bottom: 1rem;
+    animation: pulse 2s infinite;
+}
+
+.expired-header h1 {
+    color: #ff6b6b;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.expired-header p {
+    color: #888;
+    margin-bottom: 2rem;
+}
+
+.expired-info {
+    margin: 2rem 0;
+    text-align: left;
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+}
+
+.info-item i {
+    color: #ff6b6b;
+    margin-right: 1rem;
+    width: 20px;
+}
+
+.expired-message {
+    background: rgba(255, 107, 107, 0.1);
+    border: 1px solid rgba(255, 107, 107, 0.3);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin: 2rem 0;
+}
+
+.expired-message i {
+    color: #ff6b6b;
+    margin-right: 0.5rem;
+}
+
+.expired-message p {
+    margin: 0;
+    color: #ffcccb;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+</style>
+{% endblock %}
